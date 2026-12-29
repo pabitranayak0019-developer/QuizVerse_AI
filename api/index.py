@@ -3,11 +3,16 @@ import os
 import re
 import time
 from collections import defaultdict, deque
-from flask import Flask, request, jsonify
+from flask import Flask, request, jsonify, send_from_directory
 from google import genai
 from google.genai import types
 
 app = Flask(__name__)
+
+# Path to frontend directory (works both locally and on Vercel)
+FRONTEND_DIR = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "frontend"
+)
 
 # Security: Limit request body size to 32 KB
 app.config["MAX_CONTENT_LENGTH"] = 32 * 1024
@@ -70,6 +75,24 @@ def add_security_headers(response):
     return response
 
 
+# --- Frontend Routes ---
+@app.route("/", methods=["GET"])
+def serve_index():
+    return send_from_directory(FRONTEND_DIR, "index.html")
+
+
+@app.route("/<path:filename>", methods=["GET"])
+def serve_static_files(filename):
+    # Do not swallow API routes
+    if filename.startswith("api/"):
+        return jsonify({"error": "API endpoint not found."}), 404
+    file_path = os.path.join(FRONTEND_DIR, filename)
+    if os.path.isfile(file_path):
+        return send_from_directory(FRONTEND_DIR, filename)
+    return send_from_directory(FRONTEND_DIR, "index.html")
+
+
+# --- API Routes ---
 @app.route("/api/health", methods=["GET"])
 def health_check():
     return jsonify({"status": "ok", "service": "QuizVerse AI API"}), 200
@@ -162,7 +185,6 @@ Rules:
         )
 
         raw_text = (response.text or "").strip()
-        # Strip accidental markdown fences if any
         if raw_text.startswith("```"):
             raw_text = re.sub(r"^```(?:json)?\s*", "", raw_text)
             raw_text = re.sub(r"\s*```$", "", raw_text)
@@ -218,7 +240,6 @@ Rules:
     except json.JSONDecodeError:
         return jsonify({"error": "AI response could not be parsed cleanly. Please try again."}), 502
     except Exception:
-        # Never leak stack traces or secret details
         return jsonify({"error": "Unable to generate quiz right now. Please try again in a moment."}), 502
 
 
@@ -229,7 +250,9 @@ def request_too_large(_e):
 
 @app.errorhandler(404)
 def not_found(_e):
-    return jsonify({"error": "API endpoint not found."}), 404
+    if request.path.startswith("/api/"):
+        return jsonify({"error": "API endpoint not found."}), 404
+    return send_from_directory(FRONTEND_DIR, "index.html")
 
 
 # For local development only
