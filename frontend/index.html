@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QuizVerse AI — Your Knowledge. Your Challenge. Your Universe.</title>
+  <meta name="description" content="Generate intelligent, interactive quizzes instantly with QuizVerse AI powered by Gemini." />
+  <link rel="preconnect" href="[https://fonts.googleapis.com](https://fonts.googleapis.com)" />
+  <link rel="preconnect" href="[https://fonts.gstatic.com](https://fonts.gstatic.com)" crossorigin />
+  <link href="[https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap](https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap)" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+  <script src="[https://unpkg.com/lucide@latest](https://unpkg.com/lucide@latest)" defer></script>
+  <script src="[https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js](https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js)" defer></script>
+</head>
+<body>
+  <!-- 3D Background Canvas & Ambient Gradients -->
+  <canvas id="bg-canvas" aria-hidden="true"></canvas>
+  <div class="ambient-glow glow-1" aria-hidden="true"></div>
+  <div class="ambient-glow glow-2" aria-hidden="true"></div>
+
+  <!-- Navigation -->
+  <header class="navbar glass-nav">
+    <div class="container nav-inner">
+      <a href="#home" class="brand" data-nav="home">
+        <span class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 40 40" fill="none" xmlns="[http://www.w3.org/2000/svg](http://www.w3.org/2000/svg)">
+            <defs>
+              <linearGradient id="logoGrad" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#8B5CF6" />
+                <stop offset="0.5" stop-color="#3B82F6" />
+                <stop offset="1" stop-color="#06B6D4" />
+              </linearGradient>
+            </defs>
+            <rect width="40" height="40" rx="12" fill="url(#logoGrad)" fill-opacity="0.18" stroke="url(#logoGrad)" stroke-width="1.5"/>
+            <path d="M13 15.5C13 12.46 15.46 10 18.5 10C19.6 10 20.6 10.35 21.4 10.95C22.2 10.35 23.2 10 24.3 10C27.34 10 29.8 12.46 29.8 15.5C29.8 16.9 29.25 18.18 28.35 19.14C29.15 20.1 29.6 21.33 29.6 22.65C29.6 25.6 27.2 28 24.25 28H15.75C12.8 28 10.4 25.6 10.4 22.65C10.4 21.33 10.85 20.1 11.65 19.14C10.75 18.18 10.2 16.9 10.2 15.5" stroke="url(#logoGrad)" stroke-width="1.8" stroke-linecap="round"/>
+            <path d="M18.2 16.8C18.2 15.6 19.1 14.8 20.2 14.8C21.3 14.8 22.1 15.5 22.1 16.5C22.1 17.5 21.2 18 20.5 18.5C20.1 18.8 20 19.3 20 20" stroke="#E2E8F0" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="20" cy="23.2" r="1.2" fill="#06B6D4"/>
+          </svg>
+        </span>
+        <span class="brand-text">QuizVerse <span class="gradient-text">AI</span></span>
+      </a>
+
+      <nav class="nav-links" id="nav-links" aria-label="Main Navigation">
+        <a href="#home" class="nav-link active" data-nav="home">Home</a>
+        <a href="#categories" class="nav-link" data-nav="categories">Explore Quizzes</a>
+        <a href="#generator" class="nav-link" data-nav="generator">Create Quiz</a>
+        <a href="#about" class="nav-link" data-nav="about">About</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button id="theme-toggle" class="icon-btn" aria-label="Toggle dark and light theme" title="Toggle Theme">
+          <i data-lucide="sun"></i>
+        </button>
+        <button id="open-signin-btn" class="btn btn-ghost btn-sm">Sign In</button>
+        <button id="mobile-menu-btn" class="icon-btn mobile-only" aria-label="Toggle Menu" aria-expanded="false">
+          <i data-lucide="menu"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero Section -->
+    <section id="home" class="section hero-section">
+      <div class="container hero-grid">
+        <div class="hero-content">
+          <div class="badge-pill">
+            <span class="pulse-dot"></span>
+            Powered by Google Gemini AI
+          </div>
+          <h1 class="hero-title">
+            Challenge Your Mind.<br />
+            <span class="gradient-text">Discover Your Potential.</span>
+          </h1>
+          <p class="hero-subtitle">
+            Generate intelligent quizzes instantly with the power of AI. Your Knowledge. Your Challenge. Your Universe.
+          </p>
+          <div class="hero-cta">
+            <a href="#generator" class="btn btn-primary btn-glow">
+              <i data-lucide="sparkles"></i>
+              Generate Your Quiz
+            </a>
+            <a href="#categories" class="btn btn-secondary">
+              <i data-lucide="compass"></i>
+              Explore Categories
+            </a>
+          </div>
+          <div class="hero-stats">
+            <div class="stat-item">
+              <span class="stat-val">4+</span>
+              <span class="stat-lbl">Core Universes</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-val">AI</span>
+              <span class="stat-lbl">Custom Topics</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-val">Real-Time</span>
+              <span class="stat-lbl">Analytics</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Floating 3D Quiz Cards Preview -->
+        <div class="hero-visual" aria-hidden="true">
+          <div class="floating-card card-top glass-card tilt-card">
+            <div class="mini-card-head">
+              <span class="chip chip-purple">Hard</span>
+              <span class="mini-timer">00:24</span>
+            </div>
+            <p class="mini-q">Which time complexity represents the optimal worst-case for Merge Sort?</p>
+            <div class="mini-opts">
+              <span>O(n²)</span>
+              <span class="active">O(n log n)</span>
+            </div>
+          </div>
+
+          <div class="floating-card card-bottom glass-card tilt-card">
+            <div class="mini-ring-wrap">
+              <div class="mini-ring">92%</div>
+              <div>
+                <strong>Mastery Unlocked</strong>
+                <p>11 / 12 Correct Answers</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quiz Categories -->
+    <section id="categories" class="section">
+      <div class="container">
+        <div class="section-header">
+          <span class="eyebrow">Explore Universes</span>
+          <h2>Choose Your <span class="gradient-text">Challenge Arena</span></h2>
+          <p>Select a curated domain below or enter any custom subject in the AI Generator.</p>
+        </div>
+
+        <div class="categories-grid">
+          <article class="category-card glass-card tilt-card" data-category="Interview Preparation" tabindex="0" role="button">
+            <div class="cat-icon icon-purple"><i data-lucide="briefcase"></i></div>
+            <h3>Interview Preparation</h3>
+            <p>System design, behavioral mastery, DSA patterns, and technical round drills.</p>
+            <span class="cat-cta">Select Category <i data-lucide="arrow-right"></i></span>
+          </article>
+
+          <article class="category-card glass-card tilt-card" data-category="Spirituality & Philosophy" tabindex="0" role="button">
+            <div class="cat-icon icon-cyan"><i data-lucide="sparkles"></i></div>
+            <h3>Spirituality & Philosophy</h3>
+            <p>Eastern wisdom, Stoicism, ethics, consciousness, and timeless philosophical thought.</p>
+            <span class="cat-cta">Select Category <i data-lucide="arrow-right"></i></span>
+          </article>
+
+          <article class="category-card glass-card tilt-card" data-category="Study & General Knowledge" tabindex="0" role="button">
+            <div class="cat-icon icon-blue"><i data-lucide="globe"></i></div>
+            <h3>Study & General Knowledge</h3>
+            <p>World history, geography, science, current affairs, and competitive exam prep.</p>
+            <span class="cat-cta">Select Category <i data-lucide="arrow-right"></i></span>
+          </article>
+
+          <article class="category-card glass-card tilt-card" data-category="B.Tech & Computer Science" tabindex="0" role="button">
+            <div class="cat-icon icon-violet"><i data-lucide="cpu"></i></div>
+            <h3>B.Tech & Computer Science</h3>
+            <p>Operating systems, DBMS, computer networks, AI/ML, and core engineering.</p>
+            <span class="cat-cta">Select Category <i data-lucide="arrow-right"></i></span>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- AI Quiz Generator -->
+    <section id="generator" class="section">
+      <div class="container">
+        <div class="section-header">
+          <span class="eyebrow">AI Engine</span>
+          <h2>Configure Your <span class="gradient-text">QuizVerse Session</span></h2>
+          <p>Customize every parameter. Our Python + Gemini backend crafts fresh questions in seconds.</p>
+        </div>
+
+        <form id="generator-form" class="generator-card glass-card" novalidate>
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="category-select"><i data-lucide="layers"></i> Category</label>
+              <select id="category-select" name="category" required>
+                <option value="B.Tech & Computer Science">B.Tech & Computer Science</option>
+                <option value="Interview Preparation">Interview Preparation</option>
+                <option value="Spirituality & Philosophy">Spirituality & Philosophy</option>
+                <option value="Study & General Knowledge">Study & General Knowledge</option>
+                <option value="Custom">Custom Subject</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="subject-input"><i data-lucide="book-open"></i> Subject / Topic</label>
+              <input
+                type="text"
+                id="subject-input"
+                name="subject"
+                placeholder="e.g., Operating Systems, Stoicism, Python Decorators..."
+                maxlength="120"
+                required
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="difficulty-select"><i data-lucide="gauge"></i> Difficulty</label>
+              <select id="difficulty-select" name="difficulty">
+                <option value="Easy">Easy</option>
+                <option value="Medium" selected>Medium</option>
+                <option value="Hard">Hard</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="count-select"><i data-lucide="list-ordered"></i> Number of Questions</label>
+              <select id="count-select" name="question_count">
+                <option value="5" selected>5 Questions</option>
+                <option value="10">10 Questions</option>
+                <option value="15">15 Questions</option>
+                <option value="20">20 Questions</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="timer-select"><i data-lucide="timer"></i> Time per Question</label>
+              <select id="timer-select" name="timer">
+                <option value="15">15 seconds</option>
+                <option value="30" selected>30 seconds</option>
+                <option value="45">45 seconds</option>
+                <option value="60">60 seconds</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="generator-actions">
+            <button type="submit" id="generate-btn" class="btn btn-primary btn-lg btn-glow">
+              <i data-lucide="sparkles"></i>
+              Generate Quiz with AI
+            </button>
+            <button type="button" id="sample-quiz-btn" class="btn btn-secondary btn-lg">
+              <i data-lucide="play"></i>
+              Try Sample Quiz
+            </button>
+          </div>
+        </form>
+
+        <!-- Loading Skeleton State -->
+        <div id="loading-panel" class="loading-panel glass-card hidden" aria-live="polite">
+          <div class="orb-loader"></div>
+          <h3>Crafting Your AI Quiz...</h3>
+          <p id="loading-subtext">Connecting to Gemini AI and validating structured questions.</p>
+          <div class="skeleton-bar"></div>
+          <div class="skeleton-bar short"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Active Quiz Interface -->
+    <section id="quiz-section" class="section hidden" aria-live="polite">
+      <div class="container quiz-container">
+        <div class="quiz-topbar glass-card">
+          <div class="quiz-meta">
+            <span id="quiz-badge-cat" class="chip chip-purple">Category</span>
+            <span id="quiz-badge-diff" class="chip chip-cyan">Medium</span>
+          </div>
+          <div class="quiz-progress-wrap">
+            <div class="progress-text">
+              <span id="question-counter">Question 1 of 5</span>
+              <span id="timer-display" class="timer-pill">
+                <i data-lucide="clock"></i> <strong id="timer-seconds">30</strong>s
+              </span>
+            </div>
+            <div class="progress-track">
+              <div id="progress-fill" class="progress-fill"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="question-card" class="question-card glass-card">
+          <h3 id="question-text" class="question-text">Loading question...</h3>
+          <div id="options-list" class="options-list" role="radiogroup" aria-label="Answer choices"></div>
+
+          <div class="quiz-nav">
+            <button type="button" id="prev-btn" class="btn btn-secondary">
+              <i data-lucide="chevron-left"></i> Previous
+            </button>
+            <div class="quiz-nav-right">
+              <button type="button" id="next-btn" class="btn btn-primary">
+                Next <i data-lucide="chevron-right"></i>
+              </button>
+              <button type="button" id="submit-quiz-btn" class="btn btn-success btn-glow hidden">
+                <i data-lucide="check-circle-2"></i> Submit Quiz
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Results Dashboard -->
+    <section id="results-section" class="section hidden" aria-live="polite">
+      <div class="container">
+        <div class="results-hero glass-card">
+          <div class="gauge-wrap">
+            <svg viewBox="0 0 120 120" class="circular-gauge">
+              <defs>
+                <linearGradient id="gaugeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#8B5CF6" />
+                  <stop offset="100%" stop-color="#06B6D4" />
+                </linearGradient>
+              </defs>
+              <circle cx="60" cy="60" r="52" class="gauge-bg" />
+              <circle cx="60" cy="60" r="52" id="gauge-fill" class="gauge-fill" />
+            </svg>
+            <div class="gauge-label">
+              <span id="res-accuracy">0%</span>
+              <small>Accuracy</small>
+            </div>
+          </div>
+
+          <div class="results-summary">
+            <span class="eyebrow">Session Complete</span>
+            <h2 id="res-message">Outstanding Performance!</h2>
+            <p id="res-subtitle">You mastered this topic. Review your breakdown below.</p>
+            <div class="results-stats-grid">
+              <div class="res-stat"><span>Total Score</span><strong id="res-score">0 / 0</strong></div>
+              <div class="res-stat success"><span>Correct</span><strong id="res-correct">0</strong></div>
+              <div class="res-stat danger"><span>Incorrect</span><strong id="res-incorrect">0</strong></div>
+              <div class="res-stat"><span>Time Taken</span><strong id="res-time">0s</strong></div>
+            </div>
+            <div class="results-actions">
+              <button id="retake-btn" class="btn btn-secondary">
+                <i data-lucide="rotate-ccw"></i> Retake Quiz
+              </button>
+              <button id="new-quiz-btn" class="btn btn-primary btn-glow">
+                <i data-lucide="sparkles"></i> Generate New Quiz
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="review-wrap">
+          <h3>Question Review</h3>
+          <div id="review-list" class="review-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- About Section -->
+    <section id="about" class="section">
+      <div class="container">
+        <div class="about-card glass-card">
+          <div>
+            <span class="eyebrow">About QuizVerse AI</span>
+            <h2>Built for <span class="gradient-text">Next-Generation Learning</span></h2>
+            <p>
+              QuizVerse AI combines a lightweight 3D glassmorphic interface with a secure Python Flask serverless API powered by Google Gemini. Zero exposed keys, instant validation, and adaptive challenges for students, developers, and lifelong learners.
+            </p>
+          </div>
+          <div class="about-features">
+            <div class="feat"><i data-lucide="shield-check"></i><span>Secure serverless API architecture</span></div>
+            <div class="feat"><i data-lucide="zap"></i><span>Instant AI question generation</span></div>
+            <div class="feat"><i data-lucide="smartphone"></i><span>Responsive 3D SaaS experience</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <p>&copy; 2026 QuizVerse AI. Your Knowledge. Your Challenge. Your Universe.</p>
+      <p class="footer-note">Powered by Python Flask &amp; Google Gemini API</p>
+    </div>
+  </footer>
+
+  <!-- Submit Confirmation Modal -->
+  <div id="confirm-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="modal glass-card">
+      <h3 id="confirm-title">Submit Your Quiz?</h3>
+      <p id="confirm-text">Are you sure you want to submit your answers and view your results?</p>
+      <div class="modal-actions">
+        <button id="cancel-submit-btn" class="btn btn-secondary">Continue Quiz</button>
+        <button id="confirm-submit-btn" class="btn btn-success">Yes, Submit</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sign In Modal -->
+  <div id="signin-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="signin-title">
+    <div class="modal glass-card">
+      <h3 id="signin-title">Sign In to QuizVerse AI</h3>
+      <p>Cloud profile sync is coming soon. Continue as a guest to generate unlimited AI quizzes.</p>
+      <form id="signin-form" class="modal-form">
+        <input type="email" placeholder="you@example.com" required />
+        <div class="modal-actions">
+          <button type="button" id="close-signin-btn" class="btn btn-secondary">Close</button>
+          <button type="submit" class="btn btn-primary">Continue as Guest</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notifications -->
+  <div id="toast-container" class="toast-container" aria-live="assertive"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
