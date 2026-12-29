@@ -3,7 +3,9 @@ import os
 import re
 import time
 from collections import defaultdict, deque
+from typing import List
 from flask import Flask, request, jsonify, send_from_directory
+from pydantic import BaseModel, Field
 from google import genai
 from google.genai import types
 
@@ -32,6 +34,17 @@ ALLOWED_TIMERS = {15, 30, 45, 60}
 RATE_LIMIT_MAX = 15
 RATE_LIMIT_WINDOW = 60  # seconds
 _ip_requests = defaultdict(deque)
+
+
+class QuizQuestionSchema(BaseModel):
+    question: str = Field(description="Clear multiple-choice question text.")
+    options: List[str] = Field(description="Exactly 4 distinct answer choices.")
+    correctIndex: int = Field(description="Zero-based index (0 to 3) of the right answer.")
+    explanation: str = Field(description="Concise 1-2 sentence explanation.")
+
+
+class QuizPayloadSchema(BaseModel):
+    questions: List[QuizQuestionSchema]
 
 
 def _is_rate_limited(client_ip: str) -> bool:
@@ -83,7 +96,6 @@ def serve_index():
 
 @app.route("/<path:filename>", methods=["GET"])
 def serve_static_files(filename):
-    # Do not swallow API routes
     if filename.startswith("api/"):
         return jsonify({"error": "API endpoint not found."}), 404
     file_path = os.path.join(FRONTEND_DIR, filename)
@@ -103,7 +115,6 @@ def generate_quiz():
     if request.method == "OPTIONS":
         return ("", 204)
 
-    # Rate limit check
     client_ip = (
         request.headers.get("X-Forwarded-For", request.remote_addr or "unknown")
         .split(",")[0]
@@ -112,17 +123,14 @@ def generate_quiz():
     if _is_rate_limited(client_ip):
         return jsonify({"error": "Too many requests. Please wait a minute and try again."}), 429
 
-    # Ensure API key is configured server-side
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
     if not api_key:
-        return jsonify({"error": "Server AI configuration is missing. Contact the administrator."}), 500
+        return jsonify({"error": "Server AI configuration is missing (GEMINI_API_KEY not set)."}), 500
 
-    # Parse JSON body
     data = request.get_json(silent=True)
     if not isinstance(data, dict):
         return jsonify({"error": "Invalid JSON request body."}), 400
 
-    # Extract & validate inputs
     category = _sanitize_text(data.get("category", ""), 80)
     subject = _sanitize_text(data.get("subject", ""), 120)
     difficulty = _sanitize_text(data.get("difficulty", "Medium"), 20)
@@ -144,56 +152,45 @@ def generate_quiz():
     if timer not in ALLOWED_TIMERS:
         return jsonify({"error": "Timer must be 15, 30, 45, or 60 seconds."}), 400
 
-    # Build strict prompt
-    prompt = f"""Generate exactly {question_count} high-quality, factually accurate multiple-choice quiz questions.
-
-Category: {category}
-Topic/Subject: {subject}
-Difficulty: {difficulty}
-
-Rules:
-1. Return ONLY a valid JSON object matching this exact schema:
-{{
-  "questions": [
-    {{
-      "question": "Clear question text",
-      "options": ["Option A", "Option B", "Option C", "Option D"],
-      "correctIndex": 0,
-      "explanation": "Concise 1-2 sentence explanation of why the answer is correct."
-    }}
-  ]
-}}
-2. Each question must have exactly 4 distinct options.
-3. correctIndex must be an integer from 0 to 3.
-4. No markdown code fences, no commentary outside the JSON.
-5. Make questions challenging and appropriate for the {difficulty} level."""
+    prompt = (
+        f"Generate exactly {question_count} high-quality, factually accurate multiple-choice quiz questions.\n"
+        f"Category: {category}\n"
+        f"Topic/Subject: {subject}\n"
+        f"Difficulty: {difficulty}\n"
+        "Each question must have exactly 4 distinct options, a zero-based correctIndex (0-3), "
+        "and a concise 1-2 sentence explanation."
+    )
 
     try:
         client = genai.Client(
             api_key=api_key,
-            http_options=types.HttpOptions(timeout=25000),  # 25s timeout for serverless safety
+            http_options=types.HttpOptions(timeout=25000),
         )
 
-        model_name = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+        model_name = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite").strip() or "gemini-3.5-flash-lite"
         response = client.models.generate_content(
             model=model_name,
             contents=prompt,
             config=types.GenerateContentConfig(
                 response_mime_type="application/json",
+                response_schema=QuizPayloadSchema,
                 temperature=0.7,
             ),
         )
 
-        raw_text = (response.text or "").strip()
-        if raw_text.startswith("```"):
-            raw_text = re.sub(r"^```(?:json)?\s*", "", raw_text)
-            raw_text = re.sub(r"\s*```$", "", raw_text)
-
-        parsed = json.loads(raw_text)
-        raw_questions = parsed.get("questions", [])
+        raw_questions = []
+        if response.parsed is not None and getattr(response.parsed, "questions", None):
+            raw_questions = [q.model_dump() for q in response.parsed.questions]
+        else:
+            raw_text = (response.text or "").strip()
+            if raw_text.startswith("```"):
+                raw_text = re.sub(r"^```(?:json)?\s*", "", raw_text)
+                raw_text = re.sub(r"\s*```$", "", raw_text)
+            parsed = json.loads(raw_text)
+            raw_questions = parsed.get("questions", []) if isinstance(parsed, dict) else []
 
         if not isinstance(raw_questions, list) or len(raw_questions) == 0:
-            return jsonify({"error": "AI returned an invalid quiz format. Please try again."}), 502
+            return jsonify({"error": "AI returned an empty quiz payload. Please try again."}), 502
 
         validated_questions = []
         for idx, item in enumerate(raw_questions[:question_count]):
@@ -239,8 +236,13 @@ Rules:
 
     except json.JSONDecodeError:
         return jsonify({"error": "AI response could not be parsed cleanly. Please try again."}), 502
-    except Exception:
-        return jsonify({"error": "Unable to generate quiz right now. Please try again in a moment."}), 502
+    except Exception as exc:
+        status = getattr(exc, "code", None) or getattr(exc, "status_code", None)
+        err_tag = f"{type(exc).__name__}" + (f" ({status})" if status else "")
+        app.logger.error("Quiz generation failed: %s", err_tag)
+        return jsonify({
+            "error": f"Unable to generate quiz right now ({err_tag}). Verify GEMINI_API_KEY and GEMINI_MODEL in Vercel."
+        }), 502
 
 
 @app.errorhandler(413)
@@ -255,6 +257,5 @@ def not_found(_e):
     return send_from_directory(FRONTEND_DIR, "index.html")
 
 
-# For local development only
 if __name__ == "__main__":
     app.run(host="127.0.0.1", port=5000, debug=False)
