@@ -59,6 +59,7 @@
 
   function showToast(message, type = "info") {
     const container = $("toast-container");
+    if (!container) return;
     const toast = document.createElement("div");
     toast.className = `toast ${type}`;
     toast.textContent = message;
@@ -163,26 +164,24 @@
     initIcons();
   }
 
-  // Mobile Menu & Modals
+  // Mobile Menu & Navigation
   function initNavigation() {
     const menuBtn = $("mobile-menu-btn");
     const navLinks = $("nav-links");
+    const links = navLinks.querySelectorAll(".nav-link");
+
     menuBtn.addEventListener("click", () => {
       const open = navLinks.classList.toggle("open");
       menuBtn.setAttribute("aria-expanded", String(open));
     });
 
-    navLinks.querySelectorAll("a").forEach((a) => {
-      a.addEventListener("click", () => navLinks.classList.remove("open"));
-    });
-
-    // Sign-in modal
-    $("open-signin-btn").addEventListener("click", () => $("signin-modal").classList.remove("hidden"));
-    $("close-signin-btn").addEventListener("click", () => $("signin-modal").classList.add("hidden"));
-    $("signin-form").addEventListener("submit", (e) => {
-      e.preventDefault();
-      $("signin-modal").classList.add("hidden");
-      showToast("Continuing as guest — enjoy QuizVerse AI!", "success");
+    links.forEach((a) => {
+      a.addEventListener("click", () => {
+        links.forEach((item) => item.classList.remove("active"));
+        a.classList.add("active");
+        navLinks.classList.remove("open");
+        menuBtn.setAttribute("aria-expanded", "false");
+      });
     });
 
     // Category cards select & scroll to generator
@@ -423,17 +422,29 @@
       }
     });
 
+    const confirmModal = $("confirm-modal");
+
     $("submit-quiz-btn").addEventListener("click", () => {
       const unanswered = state.answers.filter((a) => a === null).length;
       $("confirm-text").textContent =
         unanswered > 0
           ? `You have ${unanswered} unanswered question(s). Submit anyway?`
           : "Are you sure you want to submit your quiz and see your results?";
-      $("confirm-modal").classList.remove("hidden");
+      confirmModal.classList.remove("hidden");
     });
 
-    $("cancel-submit-btn").addEventListener("click", () => $("confirm-modal").classList.add("hidden"));
+    $("cancel-submit-btn").addEventListener("click", () => confirmModal.classList.add("hidden"));
     $("confirm-submit-btn").addEventListener("click", finishQuiz);
+
+    confirmModal.addEventListener("click", (e) => {
+      if (e.target === confirmModal) confirmModal.classList.add("hidden");
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !confirmModal.classList.contains("hidden")) {
+        confirmModal.classList.add("hidden");
+      }
+    });
 
     $("retake-btn").addEventListener("click", () => {
       if (state.quiz) startQuiz(state.quiz);
